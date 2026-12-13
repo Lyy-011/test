@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <!--
+    ============================================================================
+    微信链接卡片（Link Preview）测试页
+    ============================================================================
+    原理：微信在聊天窗口里收到一个链接后，会派抓取器去请求这个页面，
+    读取 <head> 里的 Open Graph（og）标签，拼成「标题 + 描述 + 缩略图」的卡片。
+
+    三个必须同时成立：
+      1. 页面是公网可访问的 HTTPS 地址（localhost / 内网 / file:// 都不行）
+      2. 抓取器不需要登录、不需要 cookie、不被防盗链拦截
+      3. og 标签是服务端直接输出的，不能被 JS 动态插入（微信不执行 JS）
+
+    重要提醒：微信对链接卡片有缓存机制，改完标签后同一条链接可能仍显示旧卡片，
+    缓存时间从几小时到几天不等，因此不能保证 100% 出卡片。详见页面底部的排查清单。
+    ============================================================================
+  -->
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- 浏览器标签页标题。没写 og:title 时，部分客户端会退而使用这个 -->
+  <title>微信链接卡片测试页 | OG Tag Demo</title>
+
+  <!-- 普通搜索引擎和部分客户端使用的页面摘要。
+       微信主要看 og:description，这条写上不亏。建议 40–80 字。 -->
+  <meta name="description" content="用于测试微信链接预览卡片的最小页面，演示 og:title、og:description、og:image、og:url 的标准写法。" />
+
+  <!-- canonical：声明这个页面的唯一正式地址，避免内容重复。
+       已填为真实域名 liaili-yuesao.online，须与下面的 og:url 保持一致。
+       如果最终部署在子路径（如 /test/），要改成完整地址含子路径。 -->
+  <link rel="canonical" href="https://liaili-yuesao.online/" />
+
+  <!-- ==========================================================================
+       Open Graph 协议（og）
+       ==========================================================================
+       og 由 Facebook 提出，目前微信、QQ、微博、Telegram、Slack、Discord 等
+       抓取链接时基本都读这一组标签。下面每一条都注明了作用。
+       ========================================================================== -->
+
+  <!-- og:type —— 内容类型。
+       普通网页固定写 website；文章类页面写 article。
+       写错类型部分客户端仍能识别，但规范起见请按内容选择。 -->
+  <meta property="og:type" content="website" />
+
+  <!-- og:title —— 卡片标题。
+       微信聊天卡片上的第一行大字，也是朋友圈卡片唯一显示的文字。
+       建议不超过 30 个汉字，超出会被截断成省略号。 -->
+  <meta property="og:title" content="微信链接卡片测试页" />
+
+  <!-- og:description —— 卡片摘要。
+       显示在标题下方的一到两行小字（朋友圈不显示）。
+       建议 40–60 字，太短没有信息量，太长会被截断。 -->
+  <meta property="og:description" content="这是一个用于测试微信链接预览卡片的最小页面，把链接发到聊天窗口即可验证 Open Graph 标签是否生效。" />
+
+  <!-- og:url —— 页面的正式公网地址（canonical URL）。
+       必须与用户实际访问的地址一致，否则部分平台会认为链接不一致而放弃出图。
+       已填为 https://liaili-yuesao.online/（根路径部署）。
+       ★ 若部署在子路径或换域名，这里必须同步修改。 -->
+  <meta property="og:url" content="https://liaili-yuesao.online/" />
+
+  <!-- og:image —— 卡片缩略图，必须是公网可直接访问的 HTTPS 绝对地址。
+       推荐尺寸 1200×630（约 1.91:1），微信/朋友圈按这个比例裁切最不容易出问题。
+       要求：
+         · 无需登录、不防盗链、无跨域限制
+         · 格式 jpg / png，体积建议 ≤ 300KB（微信对过大图片可能放弃抓取）
+         · 国内网络可直接访问（很多国外占位图/图床服务在国内不稳定）
+       ★ 这里用的是你自己域名下的 og-image.png，上传时必须和 index.html 一起放在站点根目录。
+       换图时保持 1200×630、jpg/png、≤300KB，改成本域名的绝对地址最稳。 -->
+  <meta property="og:image" content="https://liaili-yuesao.online/og-image.png" />
+
+  <!-- 下面是 og:image 的补充属性，帮助抓取器提前知道图片尺寸和格式，
+       避免它自己下载一遍再判断，能提高出卡成功率。 -->
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+
+  <!-- og:image:alt —— 图片的文字说明，用于无障碍阅读，部分客户端也会展示 -->
+  <meta property="og:image:alt" content="微信链接卡片测试缩略图" />
+
+  <!-- og:site_name —— 站点名称，部分客户端会在卡片右上角或标题下方显示 -->
+  <meta property="og:site_name" content="OG Card Test" />
+
+  <!-- og:locale —— 内容语言与地区。中文简体写 zh_CN -->
+  <meta property="og:locale" content="zh_CN" />
+
+  <!-- Twitter / X 的卡片协议。微信不读它，但写上对其他平台有益无害 -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="微信链接卡片测试页" />
+  <meta name="twitter:description" content="用于测试微信链接预览卡片的最小页面。" />
+  <meta name="twitter:image" content="https://liaili-yuesao.online/og-image.png" />
+
+  <!--
+    ============================================================================
+    额外的说明（不是标签，纯备注）
+    ============================================================================
+
+    【为什么不用 JS-SDK 自定义分享卡片？】
+    微信 JS-SDK 的 updateAppMessageShareData / updateTimelineShareData 可以自定义
+    分享标题、描述、图片，但需要已认证的公众号、配置 JS 安全域名、并完成签名，
+    普通静态页面用不了。所以个人网页只有一条路：写好 og 标签，让微信自己抓。
+
+    【微信缓存的坑】
+    · 微信对链接卡片做过缓存，同一条 URL 抓过一次后，短时间内不会重新抓。
+    · 改完标签后发现卡片没变，先别怀疑代码，很可能只是缓存。
+    · 绕过办法：换一个新 URL（加 ?v=2 之类的查询参数、或换一个路径），
+      相当于让微信当成一条新链接重新抓。
+    · 缓存时间没有官方承诺，通常几小时，长的时候能到几天。
+
+    【不能保证 100% 出卡片】
+    og 标签齐全只是必要条件，不是充分条件。以下情况都可能不出卡片：
+    域名被微信拦截/未备案、图片被防盗链、图片过大或格式不支持、
+    页面需要登录、页面返回非 200、抓取时服务端超时、微信版本差异、
+    以及上面说的缓存。所以这个页面只能提高成功率，不能承诺必然生效。
+    ============================================================================
+  -->
+
+  <!-- 极简样式，只为可读性，不影响抓取 -->
+  <style>
+    body {
+      max-width: 760px;
+      margin: 40px auto;
+      padding: 0 20px;
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.7;
+      color: #222;
+    }
+    h1 { font-size: 26px; }
+    h2 { font-size: 20px; margin-top: 36px; }
+    code {
+      background: #f2f3f5;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 90%;
+    }
+    .hint {
+      background: #fff8e6;
+      border-left: 4px solid #f5a623;
+      padding: 12px 16px;
+      margin: 20px 0;
+    }
+    img { max-width: 100%; height: auto; border: 1px solid #ddd; }
+    li { margin: 6px 0; }
+  </style>
+</head>
+<body>
+
+  <h1>微信链接卡片测试页</h1>
+
+  <p>
+    这是一个用于测试微信（以及其他社交平台）链接预览卡片的最小页面。
+    页面本身没有任何复杂逻辑，唯一的作用是让抓取器在 <code>&lt;head&gt;</code>
+    里读到完整的 Open Graph 标签。
+  </p>
+
+  <p>
+    测试方法：把本文件部署到公网 HTTPS 地址，然后把链接发到微信聊天窗口，
+    等几秒看它是否自动展开成「标题 + 描述 + 缩略图」的卡片。
+  </p>
+
+  <h2>当前配置的缩略图预览</h2>
+  <p>
+    下面这张图就是 <code>og:image</code> 指向的图片，尺寸 1200×630：
+  </p>
+  <p>
+    <img src="https://liaili-yuesao.online/og-image.png"
+         alt="og:image 预览图，1200×630" />
+  </p>
+  <p>
+    如果这张图你打不开，微信抓取器大概率也打不开 —— 这种情况下卡片会没有配图，
+    请先换一张国内可访问的图片，再回头怀疑标签写错。
+  </p>
+
+  <h2>使用说明</h2>
+  <ol>
+    <li>
+      把 <code>index.html</code> 上传到任意<strong>公网 HTTPS</strong> 托管，例如
+      GitHub Pages、Vercel、Netlify、阿里云 OSS、腾讯云 COS + CDN。
+      不要用 <code>localhost</code>、内网 IP 或 <code>file://</code> 打开，微信抓不到。
+    </li>
+    <li>
+      <code>&lt;link rel="canonical"&gt;</code> 和 <code>og:url</code> 已经填好
+      <code>https://liaili-yuesao.online/</code>，前提是页面部署在<strong>域名根路径</strong>。
+      如果你把它放在子路径（如 <code>/test/index.html</code>）或以后换了域名，
+      这两处必须同步改成实际地址，并保持 https 和尾部斜杠风格一致。
+    </li>
+    <li>
+      <code>og:image</code> 已经指向同目录下的 <code>og-image.png</code>（1200×630，约 46KB），
+      <strong>上传时务必把它和 index.html 一起放到站点根目录</strong>，否则卡片会没有配图。
+      换图时保持 1200×630、<code>.jpg</code>/<code>.png</code>、≤300KB，
+      并且和页面放在同一个域名下，避免防盗链和跨境访问问题。
+    </li>
+    <li>
+      确认页面<strong>无需登录</strong>、无 cookie 校验、直接打开返回 200。
+    </li>
+    <li>
+      把链接发到微信聊天窗口，等 1–5 秒观察是否出卡片。
+      如果没有更新，换一个带参数的 URL 再试，例如
+      <code>https://你的域名/index.html?v=2</code>。
+    </li>
+  </ol>
+
+  <div class="hint">
+    <strong>关于缓存：</strong>微信对链接卡片有缓存机制，同一条 URL 抓取过之后
+    短时间内不会重新抓取，改完标签没反应通常只是缓存没刷新。
+    缓存时间没有官方承诺，可能几小时到几天。因此<strong>本页不能保证 100% 出卡片</strong>，
+    只能尽可能提高成功率。
+  </div>
+
+  <h2>卡片没出来时的排查清单</h2>
+  <ul>
+    <li>
+      og 标签是否写在 <code>&lt;head&gt;</code> 内，是否是 JS 动态插入的？
+      微信抓取器不执行 JS，动态插入的标签一律无效。
+    </li>
+    <li>
+      <code>og:image</code> 是否能直接打开？状态码是否 200？
+      <code>Content-Type</code> 是否是 <code>image/jpeg</code> 或 <code>image/png</code>？
+    </li>
+    <li>
+      图片是否被防盗链拦截（返回 403），或者需要 Referer 才能访问？
+    </li>
+    <li>
+      图片服务器在国内是否可访问？很多国外图床和占位图服务在国内不稳定，
+      这会导致卡片没有配图。
+    </li>
+    <li>
+      域名是否被微信拦截（未备案、被举报、短链跳转过多都可能触发）。
+    </li>
+    <li>
+      页面是否要求登录、是否设置了 <code>X-Frame-Options</code> 等会干扰抓取的响应头？
+    </li>
+    <li>
+      是不是缓存问题？换 URL（加 <code>?v=时间戳</code>）、清缓存、隔几小时再试。
+    </li>
+    <li>
+      换一个微信号或换一台手机再试，排除单端缓存和客户端版本差异。
+    </li>
+  </ul>
+
+  <hr />
+  <p>
+    <small>
+      提示：朋友圈卡片只显示标题 + 缩略图，不显示 description；
+      聊天窗口卡片显示标题 + 描述 + 缩略图。两处都依赖上面这组 og 标签。
+    </small>
+  </p>
+
+  <!--
+    ============================================================================
+    上线检查清单（复制用）
+    ============================================================================
+    [ ] 已部署到公网 HTTPS，直接打开返回 200
+    [ ] og:url 与 canonical 已改成真实网址
+    [ ] og-image.png 已和 index.html 一起上传到站点根目录（1200×630，约 46KB）
+    [ ] og:title ≤ 30 字，og:description 40–60 字
+    [ ] 标签都在 <head> 内，非 JS 动态插入
+    [ ] 用新 URL（?v=2）测试，排除缓存干扰
+    ============================================================================
+  -->
+</body>
+</html>
